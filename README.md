@@ -4,7 +4,7 @@ QuantScope is an open source tool that measures how quantization of a neural net
 
 ## Why
 
-A common interpretation of quantization is that it is an easy solution to AI energy usage. One could lower the accuracy slightly, and in exchange, use fewer bits and less energy. However, this is not always the case. Real hardware costs depend on how much data is being moved between memory and the chip, whether the chip can compute with less precision, and whether a layer is limited by memory or math. QuantScope aims to answer a question that industry often overlooks: does quantization actually reduce energy costs, or does it just look smaller on paper?
+A common interpretation of quantization is that it is an easy solution to AI energy usage: one could lower the accuracy slightly, and in exchange, use fewer bits and less energy. However, this is not always the case. Real hardware costs depend on how much data is being moved between memory and the chip, whether the chip can compute with less precision, and whether a layer is limited by memory or math. QuantScope aims to answer a question that industry often overlooks: does quantization actually reduce energy costs, or does it just look smaller on paper?
 
 ## What it does now
 
