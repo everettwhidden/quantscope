@@ -1,9 +1,10 @@
 [project]
 name = "quantscope"
 version = "0.0.1"
-description = "Predicts whether quantizing a neural network actually saves energy on a given chip"
+description = "Analyzes how quantization affects a neural network's accuracy, size, and data movement, toward predicting whether it actually saves energy on a given chip"
+license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["torch", "matplotlib"]
+dependencies = ["torch", "torchvision", "matplotlib"]
 
 [build-system]
 requires = ["setuptools>=61"]
