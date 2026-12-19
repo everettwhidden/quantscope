@@ -73,12 +73,15 @@ Model: 784 → 64 → 10 MLP, 50,890 parameters, 96.51% test accuracy at float32
 ## Findings
 
 **Weakest layer depends on bit width**
+
 At 3-bit, fc2 performs worse than fc1 (93.15% vs 95.55%). However, at 2-bit, fc1 is outperformed by fc2 (8.85% vs 33.04%)
 
 **Sweet spot**
+
 When bit width drops from 8 to 4, the model has a <1% accuracy drop (96.52% -> 95.73%). Afterwards, from 4-bit through 2-bit, there is a relatively noticeable accuracy drop (95.73% -> 91.48 -> 6.39%)
 
 **Bytes moved**
+
 From 8-bit to 2-bit, fc2's bytes moved only drop ~2x (980 B -> 500 B). This is because fc2's inputs/outputs stay float32 and full size.
 
 ## Limitations
