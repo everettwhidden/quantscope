@@ -5,7 +5,7 @@ from torch.utils.data import DataLoader
 from quantscope.eval import evaluate
 from torch import nn
 
-# call to randomize starting image 
+#  randomize starting image 
 torch.manual_seed(0)
 
 
