@@ -2,15 +2,16 @@ import matplotlib.pyplot as plt
 import torch.nn as nn
 from .quantize import quantize_model, model_size_bytes, layer_sensitivity
 from .eval import evaluate
-from .energy import layer_macs, layer_bytes_moved
+from .energy import layer_macs, layer_bytes_moved, layer_intensity
 
 class AnalysisResult():
-    def __init__(self, baseline, sweep, layers, baseline_bytes, energy):
+    def __init__(self, baseline, sweep, layers, baseline_bytes, energy, chip=None):
         self.baseline = baseline
         self.sweep = sweep
         self.layers = layers
         self.baseline_bytes = baseline_bytes
         self.energy = energy
+        self.chip = chip
 
     def summary(self):
         bits_list = sorted(self.sweep.keys(), reverse=True)
@@ -55,6 +56,28 @@ class AnalysisResult():
                 row += f"{by_bits[b][1]:>10,}"
             print(row)
 
+        # arithmetic intensity (MACs per byte moved)
+        print("\nArithmetic intensity (MACs per byte)")
+        header = f"{'layer':<8}" + "".join(f"{f'{b}-bit':>10}" for b in bits_list)
+        print(header)
+        for name, by_bits in self.energy.items():
+            row = f"{name:<8}"
+            for b in bits_list:
+                row += f"{by_bits[b][2]:>10.2f}"
+            print(row)
+
+        # memory- vs compute-bound, only if a chip was given
+        chip = getattr(self, "chip", None)
+        if chip is not None:
+            ridge = chip["macs_per_s"] / chip["bytes_per_s"]
+            print(f"\nBound on chip (ridge = {ridge:.2f} MACs/byte)")
+            print(header)
+            for name, by_bits in self.energy.items():
+                row = f"{name:<8}"
+                for b in bits_list:
+                    row += f"{'memory' if by_bits[b][2] < ridge else 'compute':>10}"
+                print(row)
+
     def plot_accuracy(self, path="results/accuracy_vs_bits.png"):
         bits = sorted(self.sweep.keys(), reverse=True)
         full_acc = [self.sweep[b][0] * 100 for b in bits]
@@ -98,22 +121,22 @@ class AnalysisResult():
 
         
 
-def analyze(model, loader, bits):
+def analyze(model, loader, bits, chip=None):
     baseline = evaluate(model, loader)
-    sweep = {} # entire model gets quantized
+    sweep = {}  # entire model gets quantized
     energy = {}
     for bit in bits:
         q_model = quantize_model(model, bit)
-        sweep[bit] = evaluate(q_model, loader), model_size_bytes(q_model, bit)          # acc, bytes
+        sweep[bit] = evaluate(q_model, loader), model_size_bytes(q_model, bit)  # acc, bytes
     layers = layer_sensitivity(model, loader, bits)
     baseline_bytes = sum(p.numel() for p in model.parameters()) * 4
     for name, layer in model.named_modules():
         if isinstance(layer, nn.Linear):
             energy[name] = {}
             for bit in bits:
-                energy[name][bit] = (layer_macs(layer), layer_bytes_moved(layer, bit))
-            
-    return AnalysisResult(baseline, sweep, layers, baseline_bytes, energy)
+                energy[name][bit] = (layer_macs(layer), layer_bytes_moved(layer, bit), layer_intensity(layer, bit))
+
+    return AnalysisResult(baseline, sweep, layers, baseline_bytes, energy, chip)
     
 
     

@@ -4,6 +4,7 @@ from torch.utils.data import DataLoader
 from data import get_data
 from model import MLP
 from quantscope.analyze import analyze
+from quantscope.chips import CHIPS
 
 model = MLP(784, 64, 10)
 model.load_state_dict(torch.load("results/mlp.pt"))
@@ -20,3 +21,6 @@ print("YOOOOOOOOOOOOO")
 r.summary()
 r.plot_accuracy()
 r.plot_size()
+
+r = analyze(model, test_loader, [8, 6, 4, 3, 2], CHIPS["mcu_example"])
+r.summary()

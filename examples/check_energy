@@ -1,6 +1,9 @@
-from quantscope.energy import layer_macs, layer_bytes_moved
+from quantscope.energy import layer_macs, layer_bytes_moved, layer_intensity
 import torch.nn as nn
-import copy
+from quantscope.energy import bound
+from quantscope.chips import CHIPS
+
+
 
 import torch
 from torch.utils.data import DataLoader
@@ -21,3 +24,6 @@ test_loader = DataLoader(test_data, batch_size=64)
 
 print(layer_macs(model.fc1))
 print(layer_bytes_moved(model.fc2, 4))
+print(layer_intensity(model.fc1, 4))
+
+print(bound(model.fc1, 4, CHIPS["mcu_example"]))
