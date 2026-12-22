@@ -1,6 +1,6 @@
 # QuantScope
 
-QuantScope is an open source tool that measures how quantization of a neural network affects accuracy and calculates size and data movement. As of now, we only support nn.Linear layers, and have yet to test our calculations on real hardware.
+QuantScope is an open source tool that measures how quantization of a neural network affects accuracy and calculates size and data movement. As of now, it only supports nn.Linear layers, and I have yet to test the calculations on real hardware.
 
 ## Why
 

@@ -1,4 +1,4 @@
-from quantscope.energy import layer_macs, layer_bytes_moved, layer_intensity
+from quantscope.energy import layer_macs, layer_bytes_moved, layer_intensity, layer_energy
 import torch.nn as nn
 from quantscope.energy import bound
 from quantscope.chips import CHIPS
@@ -27,3 +27,8 @@ print(layer_bytes_moved(model.fc2, 4))
 print(layer_intensity(model.fc1, 4))
 
 print(bound(model.fc1, 4, CHIPS["mcu_example"]))
+
+print(layer_energy(model.fc1, 4, CHIPS["gpu_example"]))
+print(layer_energy(model.fc1, 4, CHIPS["mcu_example"]))
+print(layer_energy(model.fc1, 32, CHIPS["gpu_example"]))
+print(layer_energy(model.fc1, 32, CHIPS["mcu_example"]))

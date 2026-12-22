@@ -18,4 +18,8 @@ def bound(layer, bits, chip):
         return "memory"
     return "compute"
 
+def layer_energy(layer, bits, chip):
+    return layer_macs(layer) * chip["pj_per_mac"] + layer_bytes_moved(layer, bits) * chip["pj_per_byte"]
+
+
     
