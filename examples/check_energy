@@ -32,3 +32,5 @@ print(layer_energy(model.fc1, 4, CHIPS["gpu_example"]))
 print(layer_energy(model.fc1, 4, CHIPS["mcu_example"]))
 print(layer_energy(model.fc1, 32, CHIPS["gpu_example"]))
 print(layer_energy(model.fc1, 32, CHIPS["mcu_example"]))
+
+

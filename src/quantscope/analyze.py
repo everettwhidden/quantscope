@@ -2,17 +2,18 @@ import matplotlib.pyplot as plt
 import torch.nn as nn
 from .quantize import quantize_model, model_size_bytes, layer_sensitivity
 from .eval import evaluate
-from .energy import layer_macs, layer_bytes_moved, layer_intensity
+from .energy import layer_macs, layer_bytes_moved, layer_intensity, layer_energy
 
 class AnalysisResult():
-    def __init__(self, baseline, sweep, layers, baseline_bytes, energy, chip=None):
+    def __init__(self, baseline, sweep, layers, baseline_bytes, energy, joules, chip=None):
         self.baseline = baseline
         self.sweep = sweep
         self.layers = layers
         self.baseline_bytes = baseline_bytes
         self.energy = energy
+        self.joules = joules
         self.chip = chip
-
+        
     def summary(self):
         bits_list = sorted(self.sweep.keys(), reverse=True)
 
@@ -78,6 +79,28 @@ class AnalysisResult():
                     row += f"{'memory' if by_bits[b][2] < ridge else 'compute':>10}"
                 print(row)
 
+        # energy per layer, needs a chip with energy fields
+        chip = getattr(self, "chip", None)
+        if chip is not None and "pj_per_byte" in chip:
+            bits = sorted(next(iter(self.joules.values())).keys(), reverse=True)
+
+            print("\nEnergy per forward pass (nJ)")
+            header = f"{'layer':<10}" + "".join(f"{str(b) + '-bit':>12}" for b in bits)
+            print(header)
+            print("-" * len(header))
+
+            totals = {b: 0.0 for b in bits}
+            for name, by_bits in self.energy.items():
+                row = f"{name:<10}"
+                for b in bits:
+                    e_nj = sum(self.joules[name][b]) * 1e9  # joules to nJ
+                    totals[b] += e_nj
+                    row += f"{e_nj:>12.2f}"
+                print(row)
+
+            print("-" * len(header))
+            print(f"{'total':<10}" + "".join(f"{totals[b]:>12.2f}" for b in bits))
+
     def plot_accuracy(self, path="results/accuracy_vs_bits.png"):
         bits = sorted(self.sweep.keys(), reverse=True)
         full_acc = [self.sweep[b][0] * 100 for b in bits]
@@ -117,6 +140,31 @@ class AnalysisResult():
         fig.savefig(path)
         plt.close(fig)
 
+    def plot_energy(self, path="results/energy.png"):
+        if self.joules is None:
+            raise ValueError("plot_energy needs a chip, pass one to analyze()")
+
+        bits = sorted(next(iter(self.joules.values())).keys(), reverse=True)
+
+        # total over all layers at each bit width, joules to nJ
+        mac_nj = []
+        byte_nj = []
+        for b in bits:
+            mac_nj.append(sum(by_bits[b][0] for by_bits in self.joules.values()) * 1e9)
+            byte_nj.append(sum(by_bits[b][1] for by_bits in self.joules.values()) * 1e9)
+
+        labels = [str(b) for b in bits]  # strings keep the bars evenly spaced
+        fig, ax = plt.subplots(figsize=(6, 4))
+        ax.bar(labels, mac_nj, label="MACs")
+        ax.bar(labels, byte_nj, bottom=mac_nj, label="moving bytes")
+        ax.set_xlabel("bits per weight")
+        ax.set_ylabel("energy per image (nJ)")
+        ax.set_title("estimated energy vs bits (unvalidated)")
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(path)
+        plt.close(fig)
+
 
 
         
@@ -125,6 +173,11 @@ def analyze(model, loader, bits, chip=None):
     baseline = evaluate(model, loader)
     sweep = {}  # entire model gets quantized
     energy = {}
+    if chip is not None:
+        joules = {}
+        joules_bits = [32] + bits if 32 not in bits else bits
+    else:
+        joules = None
     for bit in bits:
         q_model = quantize_model(model, bit)
         sweep[bit] = evaluate(q_model, loader), model_size_bytes(q_model, bit)  # acc, bytes
@@ -135,8 +188,12 @@ def analyze(model, loader, bits, chip=None):
             energy[name] = {}
             for bit in bits:
                 energy[name][bit] = (layer_macs(layer), layer_bytes_moved(layer, bit), layer_intensity(layer, bit))
+            if joules is not None:
+                joules[name] = {}
+                for bit in joules_bits:
+                    joules[name][bit] = layer_energy(layer, bit, chip)
 
-    return AnalysisResult(baseline, sweep, layers, baseline_bytes, energy, chip)
+    return AnalysisResult(baseline, sweep, layers, baseline_bytes, energy, joules, chip)
     
 
     
