@@ -24,3 +24,16 @@ r.plot_energy()
 
 print(r.joules)
 print("\n")
+
+r = analyze(model, test_loader, [8, 6, 4, 3, 2], CHIPS["h100"])
+print("h100")
+r.summary()
+r.plot_accuracy()
+r.plot_size()
+
+r.plot_energy()
+
+
+
+print(r.joules)
+print("\n")
