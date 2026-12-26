@@ -1,4 +1,4 @@
-# rough placeholder specs, replace with sourced numbers later
+# rough placeholder specs, sourced down below
 # energy values: Horowitz ISSCC 2014, 45 nm estimates
 CHIPS = {
     "gpu_example": {
@@ -15,7 +15,7 @@ CHIPS = {
         "pj_per_mac_fp32": 4.6,
         "pj_per_byte": 2.5,
     },
-    
+
     # original ESP32 (Xtensa LX6), 240 MHz, one core
     "esp32": {
         # 240 MHz / 4.1 cycles per fp32 MAC, includes load time
