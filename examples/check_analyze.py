@@ -34,6 +34,5 @@ r.plot_size()
 r.plot_energy()
 
 
-
 print(r.joules)
 print("\n")

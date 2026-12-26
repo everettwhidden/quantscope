@@ -25,5 +25,15 @@ def layer_energy(layer, bits, chip):
     bytes_pj = layer_bytes_moved(layer, bits) * chip["pj_per_byte"]
     return (mac_pj * 1e-12, bytes_pj * 1e-12) # picojoules to joules
 
+def layer_time(layer, bits, chip):
+    macs = layer_macs(layer) 
+    n_bytes = layer_bytes_moved(layer, bits)
+    math_speed = chip["macs_per_s"]
+    mem_speed = chip["bytes_per_s"]
+    math_time = macs / math_speed
+    mem_time = n_bytes / mem_speed
+    return max(mem_time, math_time)
+
+
 
     

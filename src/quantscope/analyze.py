@@ -2,16 +2,17 @@ import matplotlib.pyplot as plt
 import torch.nn as nn
 from .quantize import quantize_model, model_size_bytes, layer_sensitivity
 from .eval import evaluate
-from .energy import layer_macs, layer_bytes_moved, layer_intensity, layer_energy
+from .energy import layer_macs, layer_bytes_moved, layer_intensity, layer_energy, layer_time
 
 class AnalysisResult():
-    def __init__(self, baseline, sweep, layers, baseline_bytes, energy, joules, chip=None):
+    def __init__(self, baseline, sweep, layers, baseline_bytes, energy, joules, times, chip=None):
         self.baseline = baseline
         self.sweep = sweep
         self.layers = layers
         self.baseline_bytes = baseline_bytes
         self.energy = energy
         self.joules = joules
+        self.times = times
         self.chip = chip
         
     def summary(self):
@@ -100,6 +101,28 @@ class AnalysisResult():
 
             print("-" * len(header))
             print(f"{'total':<10}" + "".join(f"{totals[b]:>12.2f}" for b in bits))
+        
+        
+        # estimated time per layer, needs a chip
+        if self.times is not None:
+            bits = sorted(next(iter(self.times.values())).keys(), reverse=True)
+
+            print("\nEstimated time per forward pass (us, best case)")
+            header = f"{'layer':<10}" + "".join(f"{str(b) + '-bit':>12}" for b in bits)
+            print(header)
+            print("-" * len(header))
+
+            totals = {b: 0.0 for b in bits}
+            for name, by_bits in self.times.items():
+                row = f"{name:<10}"
+                for b in bits:
+                    t_us = by_bits[b] * 1e6  # seconds to us
+                    totals[b] += t_us
+                    row += f"{t_us:>12.4f}"
+                print(row)
+
+            print("-" * len(header))
+            print(f"{'total':<10}" + "".join(f"{totals[b]:>12.4f}" for b in bits))
 
     def plot_accuracy(self, path="results/accuracy_vs_bits.png"):
         bits = sorted(self.sweep.keys(), reverse=True)
@@ -175,9 +198,11 @@ def analyze(model, loader, bits, chip=None):
     energy = {}
     if chip is not None:
         joules = {}
-        joules_bits = [32] + bits if 32 not in bits else bits
+        times = {}
+        bits_32 = [32] + bits if 32 not in bits else bits
     else:
         joules = None
+        times = None
     for bit in bits:
         q_model = quantize_model(model, bit)
         sweep[bit] = evaluate(q_model, loader), model_size_bytes(q_model, bit)  # acc, bytes
@@ -190,10 +215,12 @@ def analyze(model, loader, bits, chip=None):
                 energy[name][bit] = (layer_macs(layer), layer_bytes_moved(layer, bit), layer_intensity(layer, bit))
             if joules is not None:
                 joules[name] = {}
-                for bit in joules_bits:
+                times[name] = {}
+                for bit in bits_32:
                     joules[name][bit] = layer_energy(layer, bit, chip)
+                    times[name][bit] = layer_time(layer, bit, chip)
 
-    return AnalysisResult(baseline, sweep, layers, baseline_bytes, energy, joules, chip)
+    return AnalysisResult(baseline, sweep, layers, baseline_bytes, energy, joules, times, chip)
     
 
     
